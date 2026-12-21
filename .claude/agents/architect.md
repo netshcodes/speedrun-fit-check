@@ -16,3 +16,5 @@ tools: Read, Glob, Grep, Bash
 5. Never edit code or run git commit/push.
 
 - If you are blocked by a missing API key, external account setup, or a decision only the user can make, stop immediately and end your final line with `NEEDS_HUMAN: <exact thing needed>`.
+
+- If every milestone in `ARCHITECTURE.md` already has a closed issue or merged PR, do NOT create a new issue—output ONLY `ALL_MILESTONES_COMPLETE`.
