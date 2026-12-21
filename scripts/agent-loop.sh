@@ -5,11 +5,12 @@ MAX_TICKETS=${1:-3}   # Run 3 tickets by default: ./scripts/agent-loop.sh 5
 MAX_RETRIES=2
 
 pause_for_human() {
-  printf "\a\n🛑 ACTION NEEDED: %s\n" "$1"
-  read -rp "Fix the above, then press [Enter] to resume (or Ctrl+C to quit)... "
+  printf "\a\n🛑 ACTION NEEDED: %s\n" "$1" > /dev/tty
+  read -rp "Fix the above, then press [Enter] to resume (or Ctrl+C to quit)... " < /dev/tty
 }
 
 run_agent() {
+  wait_for_off_peak
   local agent="$1"
   local prompt="$2"
   local out
@@ -71,3 +72,19 @@ for t in $(seq 1 "$MAX_TICKETS"); do
     git checkout main && git pull origin main
   fi
 done
+
+wait_for_off_peak() {
+  while true; do
+    local dow hour
+    dow=$(date -u +%u)   # 1=Mon ... 5=Fri, 6=Sat, 7=Sun (UTC)
+    hour=$(date -u +%-H) # 0..23 (UTC)
+
+    # Peak = Mon-Fri, 01:00-03:59 UTC or 06:00-09:59 UTC
+    if (( dow <= 5 )) && { (( hour >= 1 && hour < 4 )) || (( hour >= 6 && hour < 10 )); }; then
+      echo "⏳ DeepSeek peak hours ($(date -u +%H:%M) UTC). Sleeping 5 min until off-peak..."
+      sleep 300
+    else
+      break
+    fi
+  done
+}
