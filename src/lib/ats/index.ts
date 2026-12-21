@@ -6,6 +6,7 @@ import {
 import { fetchGreenhouseJob, parseGreenhouseUrl } from "./greenhouse";
 import { fetchLeverJob, parseLeverUrl } from "./lever";
 import { fetchAshbyJob, parseAshbyUrl } from "./ashby";
+import { fetchSpeedrunJob, parseSpeedrunUrl } from "./speedrun";
 
 export {
   fetchAshbyJob,
@@ -25,6 +26,12 @@ export {
   parseLeverUrl,
   type LeverJobRef,
 } from "./lever";
+export {
+  fetchSpeedrunJob,
+  mapSpeedrunRole,
+  parseSpeedrunUrl,
+  type SpeedrunJobRef,
+} from "./speedrun";
 
 function fallback(reason: string): IngestJobResponse {
   return { fallbackRequired: true, reason };
@@ -83,6 +90,11 @@ export async function ingestJobFromUrl(
     const ashbyRef = parseAshbyUrl(url);
     if (ashbyRef) {
       return validateJob(await fetchAshbyJob(ashbyRef));
+    }
+
+    const speedrunRef = parseSpeedrunUrl(url);
+    if (speedrunRef) {
+      return validateJob(await fetchSpeedrunJob(speedrunRef));
     }
 
     return fallback(

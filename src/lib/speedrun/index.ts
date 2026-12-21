@@ -137,3 +137,25 @@ export async function getSpeedrunRoles(): Promise<SpeedrunRole[]> {
     return loadSnapshot();
   }
 }
+
+/**
+ * Looks up a single Speedrun Talent Network role by id via the shared loader,
+ * inheriting its live cache, in-flight deduping, timeout, and snapshot
+ * fallback. Returns `null` when the role is absent or the loader fails; never
+ * throws or fabricates roles.
+ */
+export async function getSpeedrunRoleById(
+  id: string,
+): Promise<SpeedrunRole | null> {
+  try {
+    if (typeof id !== "string") return null;
+    const trimmed = id.trim();
+    if (!trimmed) return null;
+
+    const roles = await getSpeedrunRoles();
+    const role = roles.find((candidate) => candidate.id === trimmed);
+    return role ? { ...role } : null;
+  } catch {
+    return null;
+  }
+}
