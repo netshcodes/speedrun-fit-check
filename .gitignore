@@ -1,7 +1,10 @@
 .claude/settings.local.json
 agent-loop.log
 node_modules/
+.next/
 .env
 .env.local
+.env*.local
 .env.example
 dist/
+*.tsbuildinfo
