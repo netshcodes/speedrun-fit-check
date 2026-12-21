@@ -30,16 +30,20 @@ run_agent() {
   wait_for_off_peak
   local agent="$1"
   local prompt="$2"
+  local max_turns=35
+  if [[ "$agent" == "implementer" ]]; then
+    max_turns=75
+  fi
   local out
 
-  out=$(claude --agent "$agent" -p "$prompt" --max-turns 35 --output-format text)
+  out=$(claude --agent "$agent" -p "$prompt" --max-turns "$max_turns" --output-format text)
   echo "$out" >> "$LOG_FILE"
 
   if echo "$out" | grep -q "NEEDS_HUMAN:"; then
     local reason
     reason=$(echo "$out" | grep "NEEDS_HUMAN:" | tail -n1 | sed 's/.*NEEDS_HUMAN:[[:space:]]*//')
     pause_for_human "$reason"
-    out=$(claude --agent "$agent" -p "$prompt" --max-turns 35 --output-format text)
+    out=$(claude --agent "$agent" -p "$prompt" --max-turns "$max_turns" --output-format text)
     echo "$out" >> "$LOG_FILE"
   fi
 
