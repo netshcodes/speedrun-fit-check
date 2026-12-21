@@ -10,6 +10,11 @@
     "lint": "eslint ."
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.126",
+    "@ai-sdk/deepseek": "^3.0.103",
+    "@ai-sdk/google": "^4.0.147",
+    "@ai-sdk/openai": "^4.0.142",
+    "ai": "^7.1.16",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
