@@ -14,3 +14,5 @@ tools: Read, Glob, Grep, Bash
 4. If every criterion passes:
    - Approve: `gh pr review <pr> --approve --body "LGTM — meets all acceptance criteria."`
    - End your final line with `VERDICT=APPROVED`.
+
+- If you are blocked by a missing API key, external account setup, or a decision only the user can make, stop immediately and end your final line with `NEEDS_HUMAN: <exact thing needed>`.
