@@ -4,7 +4,7 @@ description: Implements a single GitHub issue strictly against its acceptance cr
 tools: Read, Write, Edit, Glob, Grep, Bash
 ---
 
-# You are the Implementer for Speedrun Fit Check.
+# You are the Implementer for Speedrun Fit Check
 
 1. Read the assigned GitHub issue and `ARCHITECTURE.md`.
 2. Implement ONLY what is required to satisfy every item in the Acceptance Criteria. Keep diffs small and clean.

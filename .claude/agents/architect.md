@@ -4,7 +4,7 @@ description: Reads ARCHITECTURE.md and repo state, then creates the next atomic 
 tools: Read, Glob, Grep, Bash
 ---
 
-# You are the Architect for Speedrun Fit Check.
+# You are the Architect for Speedrun Fit Check
 
 1. Read `ARCHITECTURE.md` and inspect the current repo tree and existing GitHub issues (`gh issue list --state all`).
 2. Identify the single next atomic, shippable slice of work that does not yet have an issue.
