@@ -1,0 +1,74 @@
+[
+  {
+    "id": "sr-001",
+    "title": "Founding Full-Stack Engineer",
+    "company": "Arcade Labs",
+    "url": "https://speedrun-talent-network.com/roles/sr-001",
+    "location": "San Francisco, CA (On-site)",
+    "compBand": "$150k–$210k + 0.75–1.5% equity",
+    "description": "Own end-to-end product development for an AI-native internal tools platform. Ship across Next.js, TypeScript, Postgres, and LLM orchestration while partnering directly with the founders on roadmap and customer discovery."
+  },
+  {
+    "id": "sr-002",
+    "title": "Applied AI Engineer",
+    "company": "Sola Systems",
+    "url": "https://speedrun-talent-network.com/roles/sr-002",
+    "location": "San Francisco, CA (Hybrid)",
+    "compBand": "$160k–$230k + 0.5–1.25% equity",
+    "description": "Build evaluation-driven LLM pipelines for document-heavy workflows in financial services. Prototype fast, measure rigorously, and take models from notebook to production serving real customer volume."
+  },
+  {
+    "id": "sr-003",
+    "title": "Founding Product Designer",
+    "company": "Pax AI",
+    "url": "https://speedrun-talent-network.com/roles/sr-003",
+    "location": "Remote (US)",
+    "compBand": "$130k–$180k + 0.4–1.0% equity",
+    "description": "Define the visual language and interaction model for a collaborative AI workspace from first principles. Work in weekly build cycles with engineering, talk to users constantly, and turn ambiguous problems into crisp flows."
+  },
+  {
+    "id": "sr-004",
+    "title": "Founding GTM Lead",
+    "company": "Lumen Health",
+    "url": "https://speedrun-talent-network.com/roles/sr-004",
+    "location": "New York, NY (Hybrid)",
+    "compBand": "$120k–$170k + 0.5–1.5% equity",
+    "description": "Own pipeline, positioning, and early revenue for an AI care-operations platform sold to clinics and health systems. Run founder-led sales with the CEO, instrument the funnel, and hire the first SDR within two quarters."
+  },
+  {
+    "id": "sr-005",
+    "title": "Founding Account Executive",
+    "company": "Tessellate",
+    "url": "https://speedrun-talent-network.com/roles/sr-005",
+    "location": "Remote (US)",
+    "compBand": "$110k–$140k base + uncapped commission (OTE $180k–$230k)",
+    "description": "Close the first enterprise logos for a developer infrastructure startup. Handle discovery through procurement with hands-on technical support, shape the sales playbook, and feed customer insight back into product."
+  },
+  {
+    "id": "sr-006",
+    "title": "Growth Marketing Manager",
+    "company": "Quill",
+    "url": "https://speedrun-talent-network.com/roles/sr-006",
+    "location": "Remote (US / Canada)",
+    "compBand": "$105k–$145k + 0.15–0.5% equity",
+    "description": "Drive top-of-funnel and activation for an AI research copilot through content, lifecycle, and paid experiments. Own growth metrics end to end and run weekly tests with clear hypotheses and fast iteration."
+  },
+  {
+    "id": "sr-007",
+    "title": "Chief of Staff",
+    "company": "Northstar Robotics",
+    "url": "https://speedrun-talent-network.com/roles/sr-007",
+    "location": "New York, NY (On-site)",
+    "compBand": "$130k–$190k + 0.25–0.75% equity",
+    "description": "Act as a force multiplier for the CEO across strategy, hiring, and special projects at a warehouse robotics startup. Own operating cadence, board materials, and cross-functional initiatives from scoping through execution."
+  },
+  {
+    "id": "sr-008",
+    "title": "Backend Engineer (Mid-Level)",
+    "company": "Kernel Health",
+    "url": "https://speedrun-talent-network.com/roles/sr-008",
+    "location": "Austin, TX (Hybrid)",
+    "compBand": "$135k–$185k + 0.1–0.35% equity",
+    "description": "Design and operate APIs and data pipelines powering a patient-intake automation platform. Work with TypeScript, Postgres, and cloud infrastructure while maintaining strong security and compliance practices."
+  }
+]
