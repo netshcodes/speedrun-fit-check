@@ -169,6 +169,7 @@ export function InputPanel({
   const [resumeError, setResumeError] = useState<string | null>(null);
 
   const [jobUrl, setJobUrl] = useState("");
+  const [loadedJobUrl, setLoadedJobUrl] = useState<string | null>(null);
   const [jobUrlBusy, setJobUrlBusy] = useState(false);
   const [jobError, setJobError] = useState<string | null>(null);
 
@@ -261,19 +262,14 @@ export function InputPanel({
     onResumeSourceChange?.(value.trim() === "" ? null : { kind: "text" });
   }
 
-  async function handleJobUrlSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (interactionsLocked || jobUrlBusy) return;
+  type JobLoadResult =
+    | { kind: "job"; job: JobPosting }
+    | { kind: "fallback"; reason?: string }
+    | { kind: "error" }
+    | { kind: "aborted" };
 
-    const trimmedUrl = jobUrl.trim();
+  async function loadJobFromUrl(trimmedUrl: string): Promise<JobLoadResult> {
     setJobError(null);
-    if (trimmedUrl === "") {
-      setJobError(
-        "Enter a job posting URL first, or paste the job description instead.",
-      );
-      return;
-    }
-
     setJobUrlBusy(true);
     const controller = new AbortController();
     ingestAbortRef.current = controller;
@@ -306,7 +302,8 @@ export function InputPanel({
         setRawJobError(null);
         onJobChange(null);
         onFallbackChange({ required: true });
-        return;
+        setLoadedJobUrl(null);
+        return { kind: "error" };
       }
 
       if ("job" in parsed.data) {
@@ -317,17 +314,22 @@ export function InputPanel({
         setRawJobTitle("");
         setRawJobError(null);
         setJobError(null);
-        return;
+        setLoadedJobUrl(trimmedUrl);
+        return { kind: "job", job: parsed.data.job };
       }
 
       setRawJobError(null);
       onJobChange(null);
+      setLoadedJobUrl(null);
       onFallbackChange({
         required: true,
         reason: parsed.data.reason,
       });
+      return { kind: "fallback", reason: parsed.data.reason };
     } catch {
-      if (controller.signal.aborted && !timedOut) return;
+      if (controller.signal.aborted && !timedOut) {
+        return { kind: "aborted" };
+      }
 
       const message = timedOut
         ? "The job URL took too long to load. Paste the job description instead."
@@ -335,7 +337,9 @@ export function InputPanel({
       setJobError(message);
       setRawJobError(null);
       onJobChange(null);
+      setLoadedJobUrl(null);
       onFallbackChange({ required: true });
+      return { kind: "error" };
     } finally {
       clearTimeout(timeoutId);
       if (ingestAbortRef.current === controller) {
@@ -347,16 +351,58 @@ export function InputPanel({
     }
   }
 
+  async function handleJobUrlSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (interactionsLocked || jobUrlBusy) return;
+
+    const trimmedUrl = jobUrl.trim();
+    setJobError(null);
+    if (trimmedUrl === "") {
+      setJobError(
+        "Enter a job posting URL first, or paste the job description instead.",
+      );
+      return;
+    }
+
+    await loadJobFromUrl(trimmedUrl);
+  }
+
   function handleShowFallback() {
     if (interactionsLocked || jobUrlBusy) return;
     setJobError(null);
     setRawJobError(null);
+    setLoadedJobUrl(null);
     onJobChange(null);
     onFallbackChange({ required: true });
   }
 
-  function handleAuditSubmit() {
+  async function handleAuditSubmit() {
     if (submitDisabled) return;
+
+    let activeJob = job;
+    let activeFallback = fallback;
+
+    // If the user pasted a URL but never clicked "Load job", load it now
+    // before validating and submitting the audit.
+    const trimmedJobUrl = jobUrl.trim();
+    if (
+      !fallback.required &&
+      trimmedJobUrl !== "" &&
+      loadedJobUrl !== trimmedJobUrl
+    ) {
+      const loaded = await loadJobFromUrl(trimmedJobUrl);
+      if (loaded.kind === "aborted") return;
+      if (loaded.kind === "job") {
+        activeJob = loaded.job;
+        activeFallback = { required: false };
+      } else if (loaded.kind === "fallback") {
+        activeJob = null;
+        activeFallback = { required: true, reason: loaded.reason };
+      } else {
+        activeJob = null;
+        activeFallback = { required: true };
+      }
+    }
 
     const trimmedResume = resumeText.trim();
     let hasValidationError = false;
@@ -370,7 +416,7 @@ export function InputPanel({
 
     let jobToSubmit: JobPosting | null = null;
 
-    if (fallback.required) {
+    if (activeFallback.required) {
       const trimmedDescription = rawJobText.trim();
       if (trimmedDescription === "") {
         setRawJobError("Paste the job description to continue.");
@@ -394,13 +440,13 @@ export function InputPanel({
           jobToSubmit = parsed.data;
         }
       }
-    } else if (!job) {
+    } else if (!activeJob) {
       setJobError(
         "Add a job first. Paste a job URL or paste the description instead.",
       );
       hasValidationError = true;
     } else {
-      const parsed = JobPostingSchema.safeParse(job);
+      const parsed = JobPostingSchema.safeParse(activeJob);
       if (!parsed.success) {
         setJobError(
           "That job posting is incomplete. Load the URL again or paste the description instead.",
@@ -414,7 +460,7 @@ export function InputPanel({
 
     if (hasValidationError || !jobToSubmit) return;
 
-    if (fallback.required) {
+    if (activeFallback.required) {
       onJobChange(jobToSubmit);
     }
     setJobError(null);
@@ -858,7 +904,11 @@ export function InputPanel({
           aria-busy={loading || undefined}
           className={PRIMARY_BUTTON_CLASSES}
         >
-          {loading ? "Running audit…" : "Run fit audit"}
+          {loading
+            ? "Running audit…"
+            : jobUrlBusy
+              ? "Loading job…"
+              : "Run fit audit"}
         </button>
         {loading ? (
           <p
