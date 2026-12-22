@@ -9,26 +9,24 @@ import {
   useState,
 } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import {
+  JOB_SOURCE_LABELS,
+  SUPPORTED_JOB_SOURCES,
+} from "@/lib/jobSources";
 import { PdfExtractionError, extractPdfText } from "@/lib/pdf";
 import {
   IngestJobResponseSchema,
   JobPostingSchema,
   type AuditRequest,
   type JobPosting,
-  type JobSource,
 } from "@/lib/types";
 
 const JOB_URL_TIMEOUT_MS = 15_000;
 const MANUAL_JOB_URL_FALLBACK = "https://example.com/job";
 const REVEAL_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
-const SOURCE_LABELS: Record<JobSource, string> = {
-  greenhouse: "greenhouse",
-  lever: "lever",
-  ashby: "ashby",
-  speedrun: "speedrun",
-  manual: "manual",
-};
+const SUPPORTED_INPUT_TAG_CLASSES =
+  "inline-flex items-center rounded-sm border border-border-strong bg-bg-subtle px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums text-fg-base";
 
 const INPUT_CLASSES =
   "w-full rounded-md border border-border-base bg-bg-base px-3 py-2 text-sm text-fg-base placeholder:text-fg-muted transition-colors focus:border-border-strong focus:outline-none focus:ring-2 focus:ring-fg-base/30 disabled:cursor-not-allowed disabled:opacity-50";
@@ -52,6 +50,12 @@ function extractLabeledValue(
   const match = description.match(pattern);
   const value = match?.[1]?.trim();
   return value ? value : null;
+}
+
+function formatFileSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return "0 KB";
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 function normalizeManualJobUrl(candidate: string): string {
@@ -104,6 +108,11 @@ export interface InputPanelFallbackState {
   reason?: string;
 }
 
+/** Where the resume text currently comes from, for displaying audited inputs. */
+export type ResumeInputSource =
+  | { kind: "pdf"; name: string }
+  | { kind: "text" };
+
 export interface InputPanelProps {
   /** Controlled resume text shown in the textarea. */
   resumeText: string;
@@ -114,6 +123,8 @@ export interface InputPanelProps {
   /** Controlled raw-job-description fallback state. */
   fallback: InputPanelFallbackState;
   onFallbackChange: (fallback: InputPanelFallbackState) => void;
+  /** Called when the resume input source changes (PDF attached vs pasted text). */
+  onResumeSourceChange?: (source: ResumeInputSource | null) => void;
   /** Audit submission in-flight state owned by the page. */
   loading?: boolean;
   /** Optional lock for the whole panel. */
@@ -129,6 +140,7 @@ export function InputPanel({
   onJobChange,
   fallback,
   onFallbackChange,
+  onResumeSourceChange,
   loading = false,
   disabled = false,
   onSubmit,
@@ -139,6 +151,7 @@ export function InputPanel({
   const pdfErrorId = `${uid}-pdf-error`;
   const resumeTextId = `${uid}-resume`;
   const resumeErrorId = `${uid}-resume-error`;
+  const resumePdfNoteId = `${uid}-resume-pdf-note`;
   const jobUrlId = `${uid}-job-url`;
   const jobErrorId = `${uid}-job-error`;
   const companyId = `${uid}-company`;
@@ -149,6 +162,10 @@ export function InputPanel({
 
   const [pdfBusy, setPdfBusy] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
+  const [attachedPdf, setAttachedPdf] = useState<{
+    name: string;
+    size: number;
+  } | null>(null);
   const [resumeError, setResumeError] = useState<string | null>(null);
 
   const [jobUrl, setJobUrl] = useState("");
@@ -161,6 +178,7 @@ export function InputPanel({
   const [rawJobError, setRawJobError] = useState<string | null>(null);
 
   const ingestAbortRef = useRef<AbortController | null>(null);
+  const pdfInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     return () => {
@@ -172,7 +190,11 @@ export function InputPanel({
   const submitDisabled = interactionsLocked || pdfBusy || jobUrlBusy;
 
   const resumeDescribedBy =
-    [pdfError ? pdfErrorId : null, resumeError ? resumeErrorId : null]
+    [
+      pdfError ? pdfErrorId : null,
+      resumeError ? resumeErrorId : null,
+      attachedPdf ? resumePdfNoteId : null,
+    ]
       .filter(Boolean)
       .join(" ") || undefined;
   const jobDescribedBy = jobError ? jobErrorId : undefined;
@@ -196,6 +218,8 @@ export function InputPanel({
     try {
       const text = await extractPdfText(file);
       onResumeTextChange(text);
+      setAttachedPdf({ name: file.name, size: file.size });
+      onResumeSourceChange?.({ kind: "pdf", name: file.name });
       setPdfError(null);
       setResumeError(null);
     } catch (error) {
@@ -212,11 +236,29 @@ export function InputPanel({
     }
   }
 
+  function handleRemovePdf() {
+    if (interactionsLocked || pdfBusy) return;
+    setAttachedPdf(null);
+    setPdfError(null);
+    setResumeError(null);
+    onResumeTextChange("");
+    onResumeSourceChange?.(null);
+    if (pdfInputRef.current) {
+      pdfInputRef.current.value = "";
+    }
+  }
+
+  function handleReplacePdf() {
+    if (interactionsLocked || pdfBusy) return;
+    pdfInputRef.current?.click();
+  }
+
   function handleResumeTextChange(event: ChangeEvent<HTMLTextAreaElement>) {
     const value = event.target.value;
     setResumeError(null);
     setPdfError(null);
     onResumeTextChange(value);
+    onResumeSourceChange?.(value.trim() === "" ? null : { kind: "text" });
   }
 
   async function handleJobUrlSubmit(event: FormEvent<HTMLFormElement>) {
@@ -406,28 +448,86 @@ export function InputPanel({
             Resume
           </h3>
           <p className="text-xs text-fg-muted">
-            Upload a PDF or paste your resume text below. PDF text is extracted
-            in your browser.
+            PDF text is extracted in your browser. Supported resume inputs:
           </p>
+          <ul
+            aria-label="Supported resume inputs"
+            className="flex flex-wrap gap-1.5 pt-1"
+          >
+            <li className={SUPPORTED_INPUT_TAG_CLASSES}>PDF upload</li>
+            <li className={SUPPORTED_INPUT_TAG_CLASSES}>Pasted text</li>
+          </ul>
         </div>
 
         <div className="space-y-2">
-          <label
-            htmlFor={pdfInputId}
-            className="block text-sm font-medium text-fg-base"
-          >
-            Upload resume PDF
-          </label>
-          <input
-            id={pdfInputId}
-            type="file"
-            accept=".pdf,application/pdf"
-            onChange={handlePdfChange}
-            disabled={interactionsLocked || pdfBusy}
-            aria-busy={pdfBusy || undefined}
-            aria-describedby={resumeDescribedBy}
-            className="block w-full cursor-pointer rounded-md border border-border-base bg-bg-base text-sm text-fg-muted file:mr-3 file:cursor-pointer file:border-0 file:bg-bg-subtle file:px-3 file:py-2 file:text-sm file:font-medium file:text-fg-base hover:file:bg-border-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg-base/50 disabled:cursor-not-allowed disabled:opacity-50"
-          />
+          {attachedPdf ? (
+            <>
+              <span className="block text-sm font-medium text-fg-base">
+                Resume PDF
+              </span>
+              <div className="flex min-w-0 items-center gap-2 rounded-md border border-border-base bg-bg-subtle px-3 py-2">
+                <span className="shrink-0 rounded-sm border border-border-base bg-bg-base px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-wide text-fg-muted">
+                  PDF
+                </span>
+                <span
+                  className="min-w-0 flex-1 truncate text-sm text-fg-base"
+                  title={attachedPdf.name}
+                >
+                  {attachedPdf.name}
+                </span>
+                <span className="shrink-0 font-mono text-xs tabular-nums text-fg-muted">
+                  {formatFileSize(attachedPdf.size)}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleRemovePdf}
+                  disabled={interactionsLocked || pdfBusy}
+                  aria-label={`Remove ${attachedPdf.name}`}
+                  className="shrink-0 rounded-sm border border-border-base bg-bg-base px-2 py-1 text-xs font-medium text-fg-muted transition-colors hover:border-verdict-skip/50 hover:text-verdict-skip focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg-base disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Remove
+                </button>
+              </div>
+              <input
+                ref={pdfInputRef}
+                type="file"
+                accept=".pdf,application/pdf"
+                onChange={handlePdfChange}
+                disabled={interactionsLocked || pdfBusy}
+                tabIndex={-1}
+                aria-hidden="true"
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={handleReplacePdf}
+                disabled={interactionsLocked || pdfBusy}
+                className={LINK_BUTTON_CLASSES}
+              >
+                Replace PDF
+              </button>
+            </>
+          ) : (
+            <>
+              <label
+                htmlFor={pdfInputId}
+                className="block text-sm font-medium text-fg-base"
+              >
+                Upload resume PDF
+              </label>
+              <input
+                ref={pdfInputRef}
+                id={pdfInputId}
+                type="file"
+                accept=".pdf,application/pdf"
+                onChange={handlePdfChange}
+                disabled={interactionsLocked || pdfBusy}
+                aria-busy={pdfBusy || undefined}
+                aria-describedby={resumeDescribedBy}
+                className="block w-full cursor-pointer rounded-md border border-border-base bg-bg-base text-sm text-fg-muted file:mr-3 file:cursor-pointer file:border-0 file:bg-bg-subtle file:px-3 file:py-2 file:text-sm file:font-medium file:text-fg-base hover:file:bg-border-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg-base/50 disabled:cursor-not-allowed disabled:opacity-50"
+              />
+            </>
+          )}
           {pdfBusy ? (
             <p
               role="status"
@@ -457,26 +557,40 @@ export function InputPanel({
             >
               Resume text
             </label>
-            <span
-              className="font-mono text-xs tabular-nums text-fg-muted"
-              aria-hidden="true"
-            >
-              {resumeText.length} chars
-            </span>
+            {attachedPdf ? null : (
+              <span
+                className="font-mono text-xs tabular-nums text-fg-muted"
+                aria-hidden="true"
+              >
+                {resumeText.length} chars
+              </span>
+            )}
           </div>
           <textarea
             id={resumeTextId}
             rows={9}
-            value={resumeText}
+            value={attachedPdf ? "" : resumeText}
             onChange={handleResumeTextChange}
-            disabled={interactionsLocked || pdfBusy}
-            placeholder="Paste your resume here…"
+            disabled={interactionsLocked || pdfBusy || Boolean(attachedPdf)}
+            placeholder={
+              attachedPdf
+                ? "Text extracted from your PDF will be used for the audit."
+                : "Paste your resume here…"
+            }
             aria-invalid={resumeError ? true : undefined}
             aria-describedby={resumeDescribedBy}
             className={`${INPUT_CLASSES} resize-y ${
               resumeError ? ERROR_INPUT_CLASSES : ""
             }`}
           />
+          {attachedPdf ? (
+            <p
+              id={resumePdfNoteId}
+              className="inline-flex items-center gap-1.5 rounded-sm border border-border-base bg-bg-subtle px-2 py-1 font-mono text-[11px] text-fg-muted"
+            >
+              Remove the PDF to enable paragraph input.
+            </p>
+          ) : null}
           {resumeError ? (
             <p
               id={resumeErrorId}
@@ -502,10 +616,19 @@ export function InputPanel({
             Job posting
           </h3>
           <p className="text-xs text-fg-muted">
-            Paste a Greenhouse, Lever, Ashby, or Speedrun job URL. If it
-            can&apos;t be loaded automatically, paste the job description
-            instead.
+            Paste a job URL from a supported source, or paste the job
+            description if the URL can&apos;t be loaded automatically.
           </p>
+          <ul
+            aria-label="Supported job posting sources"
+            className="flex flex-wrap gap-1.5 pt-1"
+          >
+            {SUPPORTED_JOB_SOURCES.map((source) => (
+              <li key={source} className={SUPPORTED_INPUT_TAG_CLASSES}>
+                {JOB_SOURCE_LABELS[source]}
+              </li>
+            ))}
+          </ul>
         </div>
 
         <form
@@ -592,7 +715,7 @@ export function InputPanel({
             <p className="text-sm text-fg-muted">{job.company}</p>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-1 text-xs text-fg-muted">
               <span className="rounded-sm border border-border-base px-2 py-0.5 font-mono tabular-nums">
-                {SOURCE_LABELS[job.source]}
+                {JOB_SOURCE_LABELS[job.source]}
               </span>
               {job.location ? <span>{job.location}</span> : null}
               {job.compensation ? (

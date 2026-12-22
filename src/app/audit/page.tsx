@@ -5,6 +5,7 @@ import { ByokModal } from "@/components/ByokModal";
 import {
   InputPanel,
   type InputPanelFallbackState,
+  type ResumeInputSource,
 } from "@/components/InputPanel";
 import { SpeedrunMatches } from "@/components/SpeedrunMatches";
 import { VerdictCard } from "@/components/VerdictCard";
@@ -12,7 +13,8 @@ import {
   BYOK_PROVIDER_LABELS,
   useAuditRunner,
 } from "@/hooks/useAuditRunner";
-import type { JobPosting } from "@/lib/types";
+import { JOB_SOURCE_LABELS } from "@/lib/jobSources";
+import type { AuditRequest, JobPosting } from "@/lib/types";
 
 const BYOK_BUTTON_CLASSES =
   "inline-flex shrink-0 items-center justify-center rounded-md border border-border-base bg-bg-surface px-3 py-1.5 text-xs font-medium text-fg-base transition-colors hover:border-border-strong hover:bg-bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg-base focus-visible:ring-offset-2 focus-visible:ring-offset-bg-base disabled:cursor-not-allowed disabled:opacity-50";
@@ -25,6 +27,10 @@ export default function AuditPage() {
   const resultsRef = useRef<HTMLElement | null>(null);
 
   const [resumeText, setResumeText] = useState("");
+  const [resumeSource, setResumeSource] =
+    useState<ResumeInputSource | null>(null);
+  const [auditedResumeSource, setAuditedResumeSource] =
+    useState<ResumeInputSource | null>(null);
   const [job, setJob] = useState<JobPosting | null>(null);
   const [fallback, setFallback] = useState<InputPanelFallbackState>({
     required: false,
@@ -52,6 +58,11 @@ export default function AuditPage() {
       return { resumeText: trimmedResume, job };
     },
   });
+
+  function handleAuditSubmit(request: AuditRequest) {
+    setAuditedResumeSource(resumeSource);
+    submit(request);
+  }
 
   useEffect(() => {
     if (!result) return;
@@ -87,9 +98,10 @@ export default function AuditPage() {
           onJobChange={setJob}
           fallback={fallback}
           onFallbackChange={setFallback}
+          onResumeSourceChange={setResumeSource}
           loading={loading}
           disabled={byokSubmitting}
-          onSubmit={submit}
+          onSubmit={handleAuditSubmit}
         />
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -135,6 +147,54 @@ export default function AuditPage() {
             <h2 id={resultsHeadingId} className="sr-only">
               Audit results
             </h2>
+            <div className="space-y-2 rounded-md border border-border-base bg-bg-surface px-4 py-3">
+              <p className="text-xs font-medium text-fg-muted">
+                Inputs audited
+              </p>
+              <dl className="flex flex-col gap-1.5 text-xs sm:flex-row sm:flex-wrap sm:gap-x-4">
+                <div className="flex min-w-0 items-center gap-2">
+                  <dt className="shrink-0 font-mono text-[10px] font-semibold uppercase tracking-wide text-fg-muted">
+                    Resume
+                  </dt>
+                  <dd className="flex min-w-0 items-center gap-1.5 text-fg-base">
+                    {auditedResumeSource?.kind === "pdf" ? (
+                      <>
+                        <span className="shrink-0 rounded-sm border border-border-base bg-bg-subtle px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-wide text-fg-muted">
+                          PDF
+                        </span>
+                        <span
+                          className="min-w-0 max-w-[18rem] truncate"
+                          title={auditedResumeSource.name}
+                        >
+                          {auditedResumeSource.name}
+                        </span>
+                      </>
+                    ) : (
+                      <span>
+                        {auditedResumeSource?.kind === "text"
+                          ? "Pasted resume text"
+                          : "Resume text"}
+                      </span>
+                    )}
+                  </dd>
+                </div>
+                {auditedJob ? (
+                  <div className="flex min-w-0 items-center gap-2">
+                    <dt className="shrink-0 font-mono text-[10px] font-semibold uppercase tracking-wide text-fg-muted">
+                      Job
+                    </dt>
+                    <dd className="flex min-w-0 items-center gap-1.5 text-fg-base">
+                      <span className="shrink-0 rounded-sm border border-border-base bg-bg-subtle px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-wide text-fg-muted">
+                        {JOB_SOURCE_LABELS[auditedJob.source]}
+                      </span>
+                      <span className="min-w-0 truncate">
+                        {auditedJob.title} at {auditedJob.company}
+                      </span>
+                    </dd>
+                  </div>
+                ) : null}
+              </dl>
+            </div>
             <VerdictCard result={result} job={auditedJob} />
             <SpeedrunMatches
               verdict={result.verdict}
@@ -147,7 +207,10 @@ export default function AuditPage() {
       <ByokModal
         open={byokOpen}
         onClose={handleCloseByok}
-        onSubmit={handleByokSubmit}
+        onSubmit={(submission) => {
+          setAuditedResumeSource(resumeSource);
+          handleByokSubmit(submission);
+        }}
         reason={byokReason}
         submitting={byokSubmitting}
         error={byokError}

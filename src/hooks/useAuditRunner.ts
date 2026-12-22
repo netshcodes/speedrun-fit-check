@@ -72,7 +72,7 @@ export function useAuditRunner(options: UseAuditRunnerOptions = {}) {
   const [result, setResult] = useState<AuditResult | null>(null);
   const [auditedJob, setAuditedJob] = useState<Pick<
     JobPosting,
-    "company" | "title"
+    "company" | "title" | "source"
   > | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -195,6 +195,7 @@ export function useAuditRunner(options: UseAuditRunnerOptions = {}) {
           setAuditedJob({
             company: request.job.company,
             title: request.job.title,
+            source: request.job.source,
           });
           setError(null);
           if (viaModal) {
