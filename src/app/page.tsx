@@ -32,6 +32,10 @@ const STRUCTURED_DATA = {
     "Greenhouse, Lever, Ashby, and Speedrun job ingestion",
     "Earned routing to Speedrun Talent Network roles",
   ],
+  sameAs: [
+    "https://github.com/netshcodes/speedrun-fit-check",
+    "https://netsh.codes",
+  ],
 } as const;
 
 const BREAKDOWN = [

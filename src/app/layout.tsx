@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { MotionProvider } from "@/components/MotionProvider";
+import { SiteFooter } from "@/components/SiteFooter";
 import { SiteNav } from "@/components/SiteNav";
 import {
   SITE_DESCRIPTION,
@@ -60,12 +61,13 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className="bg-bg-base font-sans text-fg-base antialiased"
+        className="flex min-h-screen flex-col bg-bg-base font-sans text-fg-base antialiased"
         suppressHydrationWarning
       >
         <MotionProvider>
           <SiteNav />
-          {children}
+          <div className="flex-1">{children}</div>
+          <SiteFooter />
         </MotionProvider>
       </body>
     </html>
