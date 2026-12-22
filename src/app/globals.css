@@ -1,19 +1,58 @@
 @import "tailwindcss";
 
 :root {
-  --background: #0a0a0a;
-  --foreground: #f5f5f5;
+  --bg-base: #fafafa;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f1f1f4;
+  --color-base: #111114;
+  --color-muted: #5b5b66;
+  --border-base: #e2e2e7;
+  --border-strong: #c3c3cc;
+  --verdict-strong: #15803d;
+  --verdict-stretch: #b45309;
+  --verdict-skip: #be123c;
+  --overlay: rgb(0 0 0 / 0.4);
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg-base: #09090b;
+  --bg-surface: #101013;
+  --bg-subtle: #18181c;
+  --color-base: #f4f4f5;
+  --color-muted: #8c8c99;
+  --border-base: #27272c;
+  --border-strong: #44444e;
+  --verdict-strong: #4ade80;
+  --verdict-stretch: #fbbf24;
+  --verdict-skip: #fb7185;
+  --overlay: rgb(0 0 0 / 0.65);
+  color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: ui-sans-serif, system-ui, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --color-bg-base: var(--bg-base);
+  --color-bg-surface: var(--bg-surface);
+  --color-bg-subtle: var(--bg-subtle);
+  --color-fg-base: var(--color-base);
+  --color-fg-muted: var(--color-muted);
+  --color-border-base: var(--border-base);
+  --color-border-strong: var(--border-strong);
+  --color-verdict-strong: var(--verdict-strong);
+  --color-verdict-stretch: var(--verdict-stretch);
+  --color-verdict-skip: var(--verdict-skip);
+  --color-overlay: var(--overlay);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--bg-base);
+  color: var(--color-base);
   font-family: var(--font-sans);
+}
+
+::selection {
+  background: var(--color-base);
+  color: var(--bg-base);
 }

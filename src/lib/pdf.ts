@@ -18,11 +18,11 @@ export type PdfExtractionErrorCode =
   | "UNKNOWN";
 
 const MESSAGES = {
-  emptyInput: "Couldn't read this PDF — the file is empty.",
+  emptyInput: "Couldn't read this PDF. The file is empty.",
   invalidPdf: "Couldn't read this PDF. Make sure it's a valid PDF file.",
   passwordProtected:
     "This PDF is password-protected. Remove the password and try again.",
-  noText: "This PDF has no selectable text — paste it as text instead.",
+  noText: "This PDF has no selectable text. Paste it as text instead.",
   unknown: "Couldn't read this PDF. Please try another file.",
 } as const;
 

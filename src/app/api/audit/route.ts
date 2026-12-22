@@ -12,7 +12,7 @@ import {
   isMissingCredentialsError,
   isRateLimitError,
   parseByokHeaders,
-  resolveAuditModel,
+  resolveAuditModelCandidates,
   type ByokCredentials,
   type ResolvedAuditModel,
 } from "@/lib/llm/provider";
@@ -22,9 +22,13 @@ import {
   selectCandidateRoles,
 } from "@/lib/llm/rubric";
 
-function respond(response: AuditApiResponse, status: number) {
+function respond(
+  response: AuditApiResponse,
+  status: number,
+  headers?: HeadersInit,
+) {
   const validated = AuditApiResponseSchema.parse(response);
-  return NextResponse.json(validated, { status });
+  return NextResponse.json(validated, { status, headers });
 }
 
 function badRequest(message: string) {
@@ -38,8 +42,10 @@ function rateLimited() {
   return respond({ error: "RATE_LIMITED", allowByok: true }, 429);
 }
 
-function success(result: AuditResult) {
-  return respond({ result }, 200);
+function success(result: AuditResult, modelUsed: string) {
+  return respond({ result, modelUsed }, 200, {
+    "x-model-used": modelUsed,
+  });
 }
 
 function upstreamError(error: string, message: string) {
@@ -50,11 +56,11 @@ function parseRequestHeaders(headers: Headers): ByokCredentials | null {
   return parseByokHeaders(headers);
 }
 
-function resolveModelOrResponse(
+function resolveModelsOrResponse(
   byok: ByokCredentials | null,
-): ResolvedAuditModel | Response {
+): ResolvedAuditModel[] | Response {
   try {
-    return resolveAuditModel(byok);
+    return resolveAuditModelCandidates(byok);
   } catch (error) {
     if (error instanceof MissingDefaultCredentialsError) {
       return rateLimited();
@@ -100,31 +106,55 @@ export async function POST(request: Request) {
     return badRequest("Invalid BYOK headers.");
   }
 
-  const resolved = resolveModelOrResponse(byok);
-  if (resolved instanceof Response) return resolved;
+  const candidates = resolveModelsOrResponse(byok);
+  if (candidates instanceof Response) return candidates;
 
   try {
     const roles = await getSpeedrunRoles();
     const candidateRoles = selectCandidateRoles(roles, parsed.data.job);
-    const result = await auditFit({
-      resumeText: parsed.data.resumeText,
-      job: parsed.data.job,
-      candidateRoles,
-      model: resolved.model,
-    });
-    return success(result);
-  } catch (error) {
-    if (
-      isRateLimitError(error) ||
-      (!resolved.isByok && isMissingCredentialsError(error))
-    ) {
-      return rateLimited();
+
+    for (let index = 0; index < candidates.length; index += 1) {
+      const candidate = candidates[index];
+      const hasNextCandidate = index < candidates.length - 1;
+
+      try {
+        const result = await auditFit({
+          resumeText: parsed.data.resumeText,
+          job: parsed.data.job,
+          candidateRoles,
+          model: candidate.model,
+        });
+        return success(result, candidate.modelId);
+      } catch (error) {
+        if (isRateLimitError(error)) {
+          if (hasNextCandidate) {
+            continue;
+          }
+          return rateLimited();
+        }
+        if (!candidate.isByok && isMissingCredentialsError(error)) {
+          return rateLimited();
+        }
+        if (error instanceof AuditValidationError) {
+          return upstreamError(
+            "LLM_INVALID_OUTPUT",
+            "The audit model returned an invalid result. Please try again.",
+          );
+        }
+        return upstreamError(
+          "LLM_ERROR",
+          "The audit model failed to respond. Please try again.",
+        );
+      }
     }
-    if (error instanceof AuditValidationError) {
-      return upstreamError(
-        "LLM_INVALID_OUTPUT",
-        "The audit model returned an invalid result. Please try again.",
-      );
+
+    return upstreamError(
+      "LLM_ERROR",
+      "The audit model failed to respond. Please try again.",
+    );
+  } catch (error) {
+    if (isRateLimitError(error)) {
+      return rateLimited();
     }
     return upstreamError(
       "LLM_ERROR",

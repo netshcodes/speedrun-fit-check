@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { DEMO_JOBS, SAMPLE_RESUME, type DemoJob } from "@/data/sample-demo";
+import { AnimatePresence, motion } from "motion/react";
 import { PdfExtractionError, extractPdfText } from "@/lib/pdf";
 import {
   IngestJobResponseSchema,
@@ -16,36 +16,30 @@ import {
   type AuditRequest,
   type JobPosting,
   type JobSource,
-  type Verdict,
 } from "@/lib/types";
 
 const JOB_URL_TIMEOUT_MS = 15_000;
 const MANUAL_JOB_URL_FALLBACK = "https://example.com/job";
+const REVEAL_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
 const SOURCE_LABELS: Record<JobSource, string> = {
-  greenhouse: "Greenhouse",
-  lever: "Lever",
-  ashby: "Ashby",
-  speedrun: "Speedrun",
-  manual: "Manual",
-};
-
-const DEMO_BUTTON_ACCENTS: Record<Verdict, string> = {
-  "Strong Fit":
-    "border-emerald-500/40 hover:border-emerald-400 hover:bg-emerald-500/10",
-  Stretch: "border-amber-500/40 hover:border-amber-400 hover:bg-amber-500/10",
-  Skip: "border-rose-500/40 hover:border-rose-400 hover:bg-rose-500/10",
+  greenhouse: "greenhouse",
+  lever: "lever",
+  ashby: "ashby",
+  speedrun: "speedrun",
+  manual: "manual",
 };
 
 const INPUT_CLASSES =
-  "w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 transition focus:border-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-400/40 disabled:cursor-not-allowed disabled:opacity-50";
-const ERROR_INPUT_CLASSES = "border-rose-500/70 focus:border-rose-400";
+  "w-full rounded-md border border-border-base bg-bg-base px-3 py-2 text-sm text-fg-base placeholder:text-fg-muted transition-colors focus:border-border-strong focus:outline-none focus:ring-2 focus:ring-fg-base/30 disabled:cursor-not-allowed disabled:opacity-50";
+const ERROR_INPUT_CLASSES =
+  "border-verdict-skip/70 focus:border-verdict-skip";
 const PRIMARY_BUTTON_CLASSES =
-  "inline-flex items-center justify-center rounded-lg bg-zinc-100 px-4 py-2 text-sm font-semibold text-zinc-950 transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center rounded-md bg-fg-base px-4 py-2 text-sm font-semibold text-bg-base transition-colors hover:bg-fg-base/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg-base focus-visible:ring-offset-2 focus-visible:ring-offset-bg-base disabled:cursor-not-allowed disabled:opacity-50";
 const SECONDARY_BUTTON_CLASSES =
-  "inline-flex items-center justify-center rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-2 text-sm font-medium text-zinc-100 transition hover:border-zinc-500 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center rounded-md border border-border-base bg-bg-surface px-4 py-2 text-sm font-medium text-fg-base transition-colors hover:border-border-strong hover:bg-bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg-base focus-visible:ring-offset-2 focus-visible:ring-offset-bg-base disabled:cursor-not-allowed disabled:opacity-50";
 const LINK_BUTTON_CLASSES =
-  "self-start rounded-sm text-sm text-zinc-400 underline decoration-zinc-600 underline-offset-4 transition hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 disabled:cursor-not-allowed disabled:opacity-50";
+  "self-start rounded-sm text-sm text-fg-muted underline decoration-border-strong underline-offset-4 transition-colors hover:text-fg-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg-base disabled:cursor-not-allowed disabled:opacity-50";
 
 function extractLabeledValue(
   description: string,
@@ -319,22 +313,6 @@ export function InputPanel({
     onFallbackChange({ required: true });
   }
 
-  function handleDemoSelect(demo: DemoJob) {
-    if (submitDisabled) return;
-    setPdfError(null);
-    setResumeError(null);
-    setJobUrl("");
-    setJobError(null);
-    setRawJobText("");
-    setRawJobCompany("");
-    setRawJobTitle("");
-    setRawJobError(null);
-    onResumeTextChange(SAMPLE_RESUME);
-    onJobChange(demo.job);
-    onFallbackChange({ required: false });
-    onSubmit({ resumeText: SAMPLE_RESUME, job: demo.job });
-  }
-
   function handleAuditSubmit() {
     if (submitDisabled) return;
 
@@ -342,7 +320,7 @@ export function InputPanel({
     let hasValidationError = false;
 
     if (trimmedResume === "") {
-      setResumeError("Add your resume — upload a PDF or paste the text.");
+      setResumeError("Add your resume. Upload a PDF or paste the text.");
       hasValidationError = true;
     } else {
       setResumeError(null);
@@ -376,7 +354,7 @@ export function InputPanel({
       }
     } else if (!job) {
       setJobError(
-        "Add a job first — paste a job URL or paste the description instead.",
+        "Add a job first. Paste a job URL or paste the description instead.",
       );
       hasValidationError = true;
     } else {
@@ -404,66 +382,30 @@ export function InputPanel({
   return (
     <section
       aria-labelledby={headingId}
-      className="w-full space-y-5 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 shadow-xl shadow-black/20 sm:p-6"
+      className="w-full space-y-5 rounded-md border border-border-base bg-bg-surface p-5 sm:p-6"
     >
       <header className="space-y-1">
-        <h2 id={headingId} className="text-lg font-semibold text-zinc-50">
+        <h2 id={headingId} className="text-lg font-semibold text-fg-base">
           Drop in your resume and a job posting
         </h2>
-        <p className="text-sm text-zinc-400">
+        <p className="text-sm text-fg-muted">
           Get a blunt early-stage fit check in about 30 seconds.
         </p>
       </header>
 
       <section
-        aria-labelledby={`${uid}-demo-heading`}
-        className="space-y-3 rounded-xl border border-zinc-800/80 bg-zinc-950/40 p-4"
-      >
-        <div className="space-y-1">
-          <h3
-            id={`${uid}-demo-heading`}
-            className="text-sm font-semibold text-zinc-100"
-          >
-            Try a 1-click demo
-          </h3>
-          <p className="text-xs text-zinc-400">
-            Loads the sample resume and a demo job posting, then runs the audit
-            right away.
-          </p>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-3">
-          {DEMO_JOBS.map((demo) => (
-            <button
-              key={demo.case}
-              type="button"
-              onClick={() => handleDemoSelect(demo)}
-              disabled={submitDisabled}
-              aria-label={`Run ${demo.label} demo: ${demo.job.title} at ${demo.job.company}`}
-              className={`flex h-full flex-col items-start gap-1 rounded-xl border bg-zinc-950/50 p-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900 disabled:cursor-not-allowed disabled:opacity-50 ${DEMO_BUTTON_ACCENTS[demo.expectedVerdict]}`}
-            >
-              <span className="text-sm font-semibold text-zinc-50">
-                {demo.label}
-              </span>
-              <span className="text-xs text-zinc-300">{demo.job.title}</span>
-              <span className="text-xs text-zinc-500">{demo.job.company}</span>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <section
         aria-labelledby={`${uid}-resume-heading`}
         aria-busy={pdfBusy || undefined}
-        className="space-y-4 rounded-xl border border-zinc-800/80 bg-zinc-950/40 p-4"
+        className="space-y-4 rounded-md border border-border-base bg-bg-base p-4"
       >
         <div className="space-y-1">
           <h3
             id={`${uid}-resume-heading`}
-            className="text-sm font-semibold text-zinc-100"
+            className="text-sm font-semibold text-fg-base"
           >
             Resume
           </h3>
-          <p className="text-xs text-zinc-400">
+          <p className="text-xs text-fg-muted">
             Upload a PDF or paste your resume text below. PDF text is extracted
             in your browser.
           </p>
@@ -472,7 +414,7 @@ export function InputPanel({
         <div className="space-y-2">
           <label
             htmlFor={pdfInputId}
-            className="block text-sm font-medium text-zinc-200"
+            className="block text-sm font-medium text-fg-base"
           >
             Upload resume PDF
           </label>
@@ -484,13 +426,13 @@ export function InputPanel({
             disabled={interactionsLocked || pdfBusy}
             aria-busy={pdfBusy || undefined}
             aria-describedby={resumeDescribedBy}
-            className="block w-full cursor-pointer rounded-lg border border-zinc-700 bg-zinc-950 text-sm text-zinc-300 file:mr-3 file:cursor-pointer file:border-0 file:bg-zinc-800 file:px-3 file:py-2 file:text-sm file:font-medium file:text-zinc-100 hover:file:bg-zinc-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/60 disabled:cursor-not-allowed disabled:opacity-50"
+            className="block w-full cursor-pointer rounded-md border border-border-base bg-bg-base text-sm text-fg-muted file:mr-3 file:cursor-pointer file:border-0 file:bg-bg-subtle file:px-3 file:py-2 file:text-sm file:font-medium file:text-fg-base hover:file:bg-border-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg-base/50 disabled:cursor-not-allowed disabled:opacity-50"
           />
           {pdfBusy ? (
             <p
               role="status"
               aria-live="polite"
-              className="text-xs text-zinc-400"
+              className="font-mono text-xs tabular-nums text-fg-muted"
             >
               Reading PDF text…
             </p>
@@ -500,7 +442,7 @@ export function InputPanel({
               id={pdfErrorId}
               role="alert"
               aria-live="assertive"
-              className="text-sm text-rose-400"
+              className="text-sm text-verdict-skip"
             >
               {pdfError}
             </p>
@@ -508,12 +450,20 @@ export function InputPanel({
         </div>
 
         <div className="space-y-2">
-          <label
-            htmlFor={resumeTextId}
-            className="block text-sm font-medium text-zinc-200"
-          >
-            Resume text
-          </label>
+          <div className="flex items-baseline justify-between gap-2">
+            <label
+              htmlFor={resumeTextId}
+              className="block text-sm font-medium text-fg-base"
+            >
+              Resume text
+            </label>
+            <span
+              className="font-mono text-xs tabular-nums text-fg-muted"
+              aria-hidden="true"
+            >
+              {resumeText.length} chars
+            </span>
+          </div>
           <textarea
             id={resumeTextId}
             rows={9}
@@ -532,7 +482,7 @@ export function InputPanel({
               id={resumeErrorId}
               role="alert"
               aria-live="assertive"
-              className="text-sm text-rose-400"
+              className="text-sm text-verdict-skip"
             >
               {resumeError}
             </p>
@@ -542,16 +492,16 @@ export function InputPanel({
 
       <section
         aria-labelledby={`${uid}-job-heading`}
-        className="space-y-4 rounded-xl border border-zinc-800/80 bg-zinc-950/40 p-4"
+        className="space-y-4 rounded-md border border-border-base bg-bg-base p-4"
       >
         <div className="space-y-1">
           <h3
             id={`${uid}-job-heading`}
-            className="text-sm font-semibold text-zinc-100"
+            className="text-sm font-semibold text-fg-base"
           >
             Job posting
           </h3>
-          <p className="text-xs text-zinc-400">
+          <p className="text-xs text-fg-muted">
             Paste a Greenhouse, Lever, Ashby, or Speedrun job URL. If it
             can&apos;t be loaded automatically, paste the job description
             instead.
@@ -566,7 +516,7 @@ export function InputPanel({
         >
           <label
             htmlFor={jobUrlId}
-            className="block text-sm font-medium text-zinc-200"
+            className="block text-sm font-medium text-fg-base"
           >
             Job posting URL
           </label>
@@ -585,7 +535,7 @@ export function InputPanel({
               placeholder="https://boards.greenhouse.io/..."
               aria-invalid={jobError ? true : undefined}
               aria-describedby={jobDescribedBy}
-              className={`${INPUT_CLASSES} sm:flex-1 ${
+              className={`${INPUT_CLASSES} font-mono sm:flex-1 ${
                 jobError ? ERROR_INPUT_CLASSES : ""
               }`}
             />
@@ -602,7 +552,7 @@ export function InputPanel({
             <p
               role="status"
               aria-live="polite"
-              className="text-xs text-zinc-400"
+              className="font-mono text-xs tabular-nums text-fg-muted"
             >
               Loading job posting…
             </p>
@@ -612,7 +562,7 @@ export function InputPanel({
               id={jobErrorId}
               role="alert"
               aria-live="assertive"
-              className="text-sm text-rose-400"
+              className="text-sm text-verdict-skip"
             >
               {jobError}
             </p>
@@ -633,120 +583,148 @@ export function InputPanel({
           <div
             role="status"
             aria-live="polite"
-            className="space-y-1 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3"
+            className="space-y-1 rounded-md border border-verdict-strong/30 bg-verdict-strong/5 p-3"
           >
-            <p className="text-xs font-medium uppercase tracking-wide text-emerald-300/80">
+            <p className="text-xs font-medium text-verdict-strong">
               Loaded job
             </p>
-            <p className="text-sm font-semibold text-zinc-100">{job.title}</p>
-            <p className="text-sm text-zinc-300">{job.company}</p>
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-1 text-xs text-zinc-400">
-              <span className="rounded-full border border-zinc-700 px-2 py-0.5">
+            <p className="text-sm font-semibold text-fg-base">{job.title}</p>
+            <p className="text-sm text-fg-muted">{job.company}</p>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-1 text-xs text-fg-muted">
+              <span className="rounded-sm border border-border-base px-2 py-0.5 font-mono tabular-nums">
                 {SOURCE_LABELS[job.source]}
               </span>
               {job.location ? <span>{job.location}</span> : null}
-            </div>
-          </div>
-        ) : null}
-
-        {fallback.required ? (
-          <div className="space-y-4 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4">
-            <div className="space-y-1">
-              <h4 className="text-sm font-semibold text-amber-100">
-                Paste the job description
-              </h4>
-              {fallback.reason ? (
-                <p
-                  id={fallbackReasonId}
-                  role="status"
-                  aria-live="polite"
-                  className="text-sm text-amber-100/85"
-                >
-                  {fallback.reason}
-                </p>
-              ) : (
-                <p className="text-sm text-zinc-400">
-                  Paste the full job description below to continue as a manual
-                  job posting.
-                </p>
-              )}
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-2">
-                <label
-                  htmlFor={companyId}
-                  className="block text-sm font-medium text-zinc-200"
-                >
-                  Company{" "}
-                  <span className="font-normal text-zinc-500">(optional)</span>
-                </label>
-                <input
-                  id={companyId}
-                  type="text"
-                  value={rawJobCompany}
-                  onChange={(event) => setRawJobCompany(event.target.value)}
-                  disabled={interactionsLocked}
-                  placeholder="Acme"
-                  className={INPUT_CLASSES}
-                />
-              </div>
-              <div className="space-y-2">
-                <label
-                  htmlFor={titleId}
-                  className="block text-sm font-medium text-zinc-200"
-                >
-                  Role title{" "}
-                  <span className="font-normal text-zinc-500">(optional)</span>
-                </label>
-                <input
-                  id={titleId}
-                  type="text"
-                  value={rawJobTitle}
-                  onChange={(event) => setRawJobTitle(event.target.value)}
-                  disabled={interactionsLocked}
-                  placeholder="Founding Engineer"
-                  className={INPUT_CLASSES}
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <label
-                htmlFor={rawJobId}
-                className="block text-sm font-medium text-zinc-200"
-              >
-                Job description
-              </label>
-              <textarea
-                id={rawJobId}
-                rows={8}
-                value={rawJobText}
-                onChange={(event) => {
-                  setRawJobText(event.target.value);
-                  if (rawJobError) setRawJobError(null);
-                }}
-                disabled={interactionsLocked}
-                placeholder="Paste the full job description here…"
-                aria-invalid={rawJobError ? true : undefined}
-                aria-describedby={rawJobDescribedBy}
-                className={`${INPUT_CLASSES} resize-y ${
-                  rawJobError ? ERROR_INPUT_CLASSES : ""
-                }`}
-              />
-              {rawJobError ? (
-                <p
-                  id={rawJobErrorId}
-                  role="alert"
-                  aria-live="assertive"
-                  className="text-sm text-rose-400"
-                >
-                  {rawJobError}
-                </p>
+              {job.compensation ? (
+                <span className="font-mono tabular-nums">
+                  {job.compensation}
+                </span>
               ) : null}
             </div>
           </div>
         ) : null}
+
+        <AnimatePresence initial={false}>
+          {fallback.required ? (
+            <motion.div
+              key="manual-jd-fallback"
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.18, ease: REVEAL_EASE }}
+              className="overflow-hidden"
+            >
+              <div className="space-y-4 rounded-md border border-verdict-stretch/30 bg-verdict-stretch/5 p-4">
+                <div className="space-y-1">
+                  <h4 className="text-sm font-semibold text-verdict-stretch">
+                    Paste the job description
+                  </h4>
+                  {fallback.reason ? (
+                    <p
+                      id={fallbackReasonId}
+                      role="status"
+                      aria-live="polite"
+                      className="text-sm text-verdict-stretch"
+                    >
+                      {fallback.reason}
+                    </p>
+                  ) : (
+                    <p className="text-sm text-fg-muted">
+                      Paste the full job description below to continue as a
+                      manual job posting.
+                    </p>
+                  )}
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <label
+                      htmlFor={companyId}
+                      className="block text-sm font-medium text-fg-base"
+                    >
+                      Company{" "}
+                      <span className="font-normal text-fg-muted">
+                        (optional)
+                      </span>
+                    </label>
+                    <input
+                      id={companyId}
+                      type="text"
+                      value={rawJobCompany}
+                      onChange={(event) => setRawJobCompany(event.target.value)}
+                      disabled={interactionsLocked}
+                      placeholder="Acme"
+                      className={INPUT_CLASSES}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label
+                      htmlFor={titleId}
+                      className="block text-sm font-medium text-fg-base"
+                    >
+                      Role title{" "}
+                      <span className="font-normal text-fg-muted">
+                        (optional)
+                      </span>
+                    </label>
+                    <input
+                      id={titleId}
+                      type="text"
+                      value={rawJobTitle}
+                      onChange={(event) => setRawJobTitle(event.target.value)}
+                      disabled={interactionsLocked}
+                      placeholder="Founding Engineer"
+                      className={INPUT_CLASSES}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <label
+                      htmlFor={rawJobId}
+                      className="block text-sm font-medium text-fg-base"
+                    >
+                      Job description
+                    </label>
+                    <span
+                      className="font-mono text-xs tabular-nums text-fg-muted"
+                      aria-hidden="true"
+                    >
+                      {rawJobText.length} chars
+                    </span>
+                  </div>
+                  <textarea
+                    id={rawJobId}
+                    rows={8}
+                    value={rawJobText}
+                    onChange={(event) => {
+                      setRawJobText(event.target.value);
+                      if (rawJobError) setRawJobError(null);
+                    }}
+                    disabled={interactionsLocked}
+                    placeholder="Paste the full job description here…"
+                    aria-invalid={rawJobError ? true : undefined}
+                    aria-describedby={rawJobDescribedBy}
+                    className={`${INPUT_CLASSES} resize-y ${
+                      rawJobError ? ERROR_INPUT_CLASSES : ""
+                    }`}
+                  />
+                  {rawJobError ? (
+                    <p
+                      id={rawJobErrorId}
+                      role="alert"
+                      aria-live="assertive"
+                      className="text-sm text-verdict-skip"
+                    >
+                      {rawJobError}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
       </section>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -760,11 +738,15 @@ export function InputPanel({
           {loading ? "Running audit…" : "Run fit audit"}
         </button>
         {loading ? (
-          <p role="status" aria-live="polite" className="text-sm text-zinc-400">
-            Running your fit audit — hang tight.
+          <p
+            role="status"
+            aria-live="polite"
+            className="font-mono text-sm tabular-nums text-fg-muted"
+          >
+            Running your fit audit. Hang tight.
           </p>
         ) : (
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-fg-muted">
             Early-stage fit check, not keyword bingo.
           </p>
         )}

@@ -8,18 +8,28 @@ import { ByokProviderSchema, type ByokProvider } from "@/lib/types";
 /**
  * LLM provider resolution for Stage 2 (audit).
  *
- * Default path: free-tier Gemini 2.5 Flash (or DeepSeek if only
- * `DEEPSEEK_API_KEY` is configured). BYOK path: per-provider Vercel AI SDK
- * factories with low-cost default models. API keys are only kept in memory for
- * the in-flight request and are never logged or returned to callers.
+ * Default path: free-tier Gemini cascade. When `GOOGLE_GENERATIVE_AI_API_KEY`
+ * is configured, the route tries `gemini-3.5-flash-lite` first and falls back
+ * to `gemini-3.8-flash` on rate-limit / quota errors. If only
+ * `DEEPSEEK_API_KEY` is configured, DeepSeek is used. BYOK path: per-provider
+ * Vercel AI SDK factories with low-cost default models. API keys are only kept
+ * in memory for the in-flight request and are never logged or returned to
+ * callers.
  */
 
-export const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
+export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
+export const DEFAULT_GEMINI_FALLBACK_MODEL = "gemini-3.8-flash";
+export const DEFAULT_GEMINI_CASCADE_MODELS = [
+  DEFAULT_GEMINI_MODEL,
+  DEFAULT_GEMINI_FALLBACK_MODEL,
+] as const;
 export const DEFAULT_DEEPSEEK_MODEL = "deepseek-flash";
+
+const BYOK_GEMINI_MODEL = "gemini-2.5-flash";
 
 export const BYOK_DEFAULT_MODELS: Record<ByokProvider, string> = {
   deepseek: DEFAULT_DEEPSEEK_MODEL,
-  gemini: DEFAULT_GEMINI_MODEL,
+  gemini: BYOK_GEMINI_MODEL,
   openai: "gpt-4o-mini",
   anthropic: "claude-haiku-4-5",
 };
@@ -114,52 +124,81 @@ export function parseByokHeaders(headers: Headers): ByokCredentials | null {
   return { provider: parsedProvider.data, apiKey };
 }
 
-/**
- * Resolves the language model for an audit request.
- *
- * BYOK takes precedence when credentials are supplied. Otherwise selects the
- * default free-tier provider from environment variables. Never includes keys
- * in errors.
- */
-export function resolveAuditModel(
-  byok: ByokCredentials | null = null,
+function buildResolvedModel(
+  provider: ByokProvider,
+  modelId: string,
+  apiKey: string,
+  isByok: boolean,
 ): ResolvedAuditModel {
+  return {
+    model: createProviderModel(provider, modelId, apiKey),
+    provider,
+    modelId,
+    isByok,
+  };
+}
+
+function resolveByokModel(byok: ByokCredentials): ResolvedAuditModel {
+  const parsedProvider = ByokProviderSchema.safeParse(byok.provider);
+  const apiKey = byok.apiKey.trim();
+  if (!parsedProvider.success || apiKey === "") {
+    throw new ByokHeaderError("Invalid BYOK credentials.");
+  }
+  const provider = parsedProvider.data;
+  return buildResolvedModel(
+    provider,
+    BYOK_DEFAULT_MODELS[provider],
+    apiKey,
+    true,
+  );
+}
+
+/**
+ * Resolves the ordered list of models to try for an audit request.
+ *
+ * BYOK takes precedence when credentials are supplied and yields a single
+ * model. Otherwise the default free-tier path is used: with a Google key it
+ * returns the Gemini cascade (`gemini-3.5-flash-lite`, then
+ * `gemini-3.8-flash`); with only a DeepSeek key it returns DeepSeek. Never
+ * includes keys in errors.
+ */
+export function resolveAuditModelCandidates(
+  byok: ByokCredentials | null = null,
+): ResolvedAuditModel[] {
   if (byok) {
-    const parsedProvider = ByokProviderSchema.safeParse(byok.provider);
-    if (!parsedProvider.success || byok.apiKey.trim() === "") {
-      throw new ByokHeaderError("Invalid BYOK credentials.");
-    }
-    const provider = parsedProvider.data;
-    const modelId = BYOK_DEFAULT_MODELS[provider];
-    return {
-      model: createProviderModel(provider, modelId, byok.apiKey.trim()),
-      provider,
-      modelId,
-      isByok: true,
-    };
+    return [resolveByokModel(byok)];
   }
 
   const googleKey = nonEmptyEnv(DEFAULT_ENV_VARS.gemini);
   if (googleKey) {
-    return {
-      model: createProviderModel("gemini", DEFAULT_GEMINI_MODEL, googleKey),
-      provider: "gemini",
-      modelId: DEFAULT_GEMINI_MODEL,
-      isByok: false,
-    };
+    return DEFAULT_GEMINI_CASCADE_MODELS.map((modelId) =>
+      buildResolvedModel("gemini", modelId, googleKey, false),
+    );
   }
 
   const deepseekKey = nonEmptyEnv(DEFAULT_ENV_VARS.deepseek);
   if (deepseekKey) {
-    return {
-      model: createProviderModel("deepseek", DEFAULT_DEEPSEEK_MODEL, deepseekKey),
-      provider: "deepseek",
-      modelId: DEFAULT_DEEPSEEK_MODEL,
-      isByok: false,
-    };
+    return [
+      buildResolvedModel(
+        "deepseek",
+        DEFAULT_DEEPSEEK_MODEL,
+        deepseekKey,
+        false,
+      ),
+    ];
   }
 
   throw new MissingDefaultCredentialsError();
+}
+
+/**
+ * Resolves the primary language model for an audit request (the first entry in
+ * the ordered candidate list from `resolveAuditModelCandidates`).
+ */
+export function resolveAuditModel(
+  byok: ByokCredentials | null = null,
+): ResolvedAuditModel {
+  return resolveAuditModelCandidates(byok)[0];
 }
 
 const RATE_LIMIT_PATTERN =

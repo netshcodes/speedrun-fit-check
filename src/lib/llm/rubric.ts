@@ -342,6 +342,8 @@ export async function auditFit(
     schema: AuditResultSchema,
     system: AUDIT_SYSTEM_PROMPT,
     prompt,
+    // Never pass frequencyPenalty or presencePenalty here:
+    // gemini-3.5-flash-lite rejects both parameters.
     maxRetries: 0,
   });
 

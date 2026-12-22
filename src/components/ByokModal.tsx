@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { ByokProviderSchema, type ByokProvider } from "@/lib/types";
 
 export interface ByokSubmission {
@@ -46,15 +47,18 @@ const PROVIDER_OPTIONS: ReadonlyArray<{ value: ByokProvider; label: string }> =
 
 const DEFAULT_PROVIDER: ByokProvider = "deepseek";
 
+const REVEAL_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
+
 const INPUT_CLASSES =
-  "w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 transition focus:border-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-400/40 disabled:cursor-not-allowed disabled:opacity-50";
-const ERROR_INPUT_CLASSES = "border-rose-500/70 focus:border-rose-400";
+  "w-full rounded-md border border-border-base bg-bg-base px-3 py-2 text-sm text-fg-base placeholder:text-fg-muted transition-colors focus:border-border-strong focus:outline-none focus:ring-2 focus:ring-fg-base/30 disabled:cursor-not-allowed disabled:opacity-50";
+const ERROR_INPUT_CLASSES =
+  "border-verdict-skip/70 focus:border-verdict-skip";
 const PRIMARY_BUTTON_CLASSES =
-  "inline-flex items-center justify-center rounded-lg bg-zinc-100 px-4 py-2 text-sm font-semibold text-zinc-950 transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center rounded-md bg-fg-base px-4 py-2 text-sm font-semibold text-bg-base transition-colors hover:bg-fg-base/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg-base focus-visible:ring-offset-2 focus-visible:ring-offset-bg-base disabled:cursor-not-allowed disabled:opacity-50";
 const SECONDARY_BUTTON_CLASSES =
-  "inline-flex items-center justify-center rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-2 text-sm font-medium text-zinc-100 transition hover:border-zinc-500 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center rounded-md border border-border-base bg-bg-surface px-4 py-2 text-sm font-medium text-fg-base transition-colors hover:border-border-strong hover:bg-bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg-base focus-visible:ring-offset-2 focus-visible:ring-offset-bg-base disabled:cursor-not-allowed disabled:opacity-50";
 const CLOSE_BUTTON_CLASSES =
-  "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-700 bg-zinc-900 text-zinc-400 transition hover:border-zinc-500 hover:bg-zinc-800 hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border-base bg-bg-surface text-fg-muted transition-colors hover:border-border-strong hover:bg-bg-subtle hover:text-fg-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg-base focus-visible:ring-offset-2 focus-visible:ring-offset-bg-base disabled:cursor-not-allowed disabled:opacity-50";
 
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -200,16 +204,22 @@ function ByokDialog({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
+    <motion.div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.15, ease: REVEAL_EASE }}
+    >
       <button
         type="button"
         tabIndex={-1}
         aria-hidden="true"
         disabled={submitting}
         onClick={handleClose}
-        className="absolute inset-0 h-full w-full cursor-default bg-black/70 backdrop-blur-sm"
+        className="absolute inset-0 h-full w-full cursor-default bg-overlay"
       />
-      <div
+      <motion.div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
@@ -217,19 +227,20 @@ function ByokDialog({
         aria-describedby={dialogDescribedBy}
         tabIndex={-1}
         onKeyDown={handleDialogKeyDown}
-        className="relative z-10 max-h-[calc(100vh-2rem)] w-full max-w-lg overflow-y-auto rounded-2xl border border-zinc-800 bg-zinc-900 p-5 shadow-2xl shadow-black/40 focus:outline-none sm:p-6"
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: 4 }}
+        transition={{ duration: 0.18, ease: REVEAL_EASE }}
+        className="relative z-10 max-h-[calc(100vh-2rem)] w-full max-w-lg overflow-y-auto rounded-md border border-border-strong bg-bg-surface p-5 focus:outline-none sm:p-6"
       >
         <header className="flex items-start justify-between gap-4">
           <div className="min-w-0 space-y-1">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">
-              Bring your own key
-            </p>
-            <h2 id={titleId} className="text-lg font-semibold text-zinc-50">
+            <h2 id={titleId} className="text-lg font-semibold text-fg-base">
               Use your own API key
             </h2>
             <p
               id={descriptionId}
-              className="text-sm leading-relaxed text-zinc-400"
+              className="text-sm leading-relaxed text-fg-muted"
             >
               Pick a provider and paste an API key to run the audit on your own
               quota.
@@ -255,7 +266,7 @@ function ByokDialog({
           {hasReason ? (
             <p
               id={reasonId}
-              className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-sm leading-relaxed text-amber-100"
+              className="rounded-md border border-verdict-stretch/40 bg-verdict-stretch/10 px-3 py-2 text-sm leading-relaxed text-verdict-stretch"
             >
               {reason}
             </p>
@@ -266,14 +277,14 @@ function ByokDialog({
               id={submissionErrorId}
               role="alert"
               aria-live="assertive"
-              className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm leading-relaxed text-rose-200"
+              className="rounded-md border border-verdict-skip/40 bg-verdict-skip/10 px-3 py-2 text-sm leading-relaxed text-verdict-skip"
             >
               {error}
             </p>
           ) : null}
 
           <fieldset className="space-y-2" disabled={submitting}>
-            <legend className="text-sm font-medium text-zinc-200">
+            <legend className="text-sm font-medium text-fg-base">
               Provider
             </legend>
             <div className="grid gap-2 sm:grid-cols-2">
@@ -282,10 +293,10 @@ function ByokDialog({
                 return (
                   <label
                     key={option.value}
-                    className={`flex items-center gap-2.5 rounded-lg border bg-zinc-950/60 px-3 py-2.5 text-sm transition focus-within:ring-2 focus-within:ring-zinc-400/60 focus-within:ring-offset-2 focus-within:ring-offset-zinc-900 ${
+                    className={`flex items-center gap-2.5 rounded-md border bg-bg-base px-3 py-2.5 text-sm transition-colors focus-within:ring-2 focus-within:ring-fg-base/50 focus-within:ring-offset-2 focus-within:ring-offset-bg-surface ${
                       selected
-                        ? "border-zinc-300 bg-zinc-800/80 text-zinc-50"
-                        : "border-zinc-700 text-zinc-200 hover:border-zinc-500"
+                        ? "border-fg-base bg-bg-subtle text-fg-base"
+                        : "border-border-base text-fg-muted hover:border-border-strong"
                     } ${submitting ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}
                   >
                     <input
@@ -295,7 +306,7 @@ function ByokDialog({
                       checked={selected}
                       onChange={() => handleProviderChange(option.value)}
                       disabled={submitting}
-                      className="h-4 w-4 shrink-0 accent-zinc-100"
+                      className="h-4 w-4 shrink-0 accent-fg-base"
                     />
                     <span className="font-medium">{option.label}</span>
                   </label>
@@ -307,7 +318,7 @@ function ByokDialog({
           <div className="space-y-2">
             <label
               htmlFor={keyInputId}
-              className="block text-sm font-medium text-zinc-200"
+              className="block text-sm font-medium text-fg-base"
             >
               API key
             </label>
@@ -331,7 +342,7 @@ function ByokDialog({
             />
             <p
               id={keyHintId}
-              className="text-xs leading-relaxed text-zinc-400"
+              className="text-xs leading-relaxed text-fg-muted"
             >
               Your key is used only for the current browser session and is sent
               directly with the audit request. It is never stored on our
@@ -342,7 +353,7 @@ function ByokDialog({
                 id={validationErrorId}
                 role="alert"
                 aria-live="assertive"
-                className="text-sm text-rose-400"
+                className="text-sm text-verdict-skip"
               >
                 {validationError}
               </p>
@@ -368,14 +379,17 @@ function ByokDialog({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }
 
 export function ByokModal({ open, ...dialogProps }: ByokModalProps) {
-  if (!open) return null;
-  return <ByokDialog {...dialogProps} />;
+  return (
+    <AnimatePresence>
+      {open ? <ByokDialog key="byok-dialog" {...dialogProps} /> : null}
+    </AnimatePresence>
+  );
 }
 
 export default ByokModal;

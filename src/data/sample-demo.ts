@@ -1,11 +1,12 @@
-import type { JobPosting, Verdict } from "@/lib/types";
+import type { AuditResult, JobPosting, SpeedrunRoleRef, Verdict } from "@/lib/types";
 
 /**
- * Committed demo fixtures for 1-click Demo Mode.
+ * Committed demo fixtures for Demo Mode.
  *
- * Pure, client-safe data: no server-only imports, network calls, or side
- * effects. All three jobs are intended to yield their paired verdict when
- * audited against `SAMPLE_RESUME` through the real Stage 2 rubric.
+ * Pure, client-safe data: no server-only imports, network calls, LLM calls,
+ * or side effects. Each demo job carries a precomputed audit result for
+ * `SAMPLE_RESUME` so Demo Mode can render verdicts and earned routing without
+ * touching the LLM or the audit API.
  */
 
 export type DemoJobCase = "strong" | "stretch" | "skip";
@@ -18,17 +19,46 @@ export interface DemoJob {
   /** Verdict the real LLM audit should produce for this pairing. */
   expectedVerdict: Verdict;
   job: JobPosting;
+  /** Precomputed audit result shown in Demo Mode (no LLM call). */
+  result: AuditResult;
 }
+
+const ROLE_FOUNDING_FULL_STACK: SpeedrunRoleRef = {
+  id: "sr-001",
+  title: "Founding Full-Stack Engineer",
+  company: "Arcade Labs",
+  url: "https://speedrun-talent-network.com/roles/sr-001",
+  location: "San Francisco, CA (On-site)",
+  compBand: "$150k–$210k + 0.75–1.5% equity",
+};
+
+const ROLE_APPLIED_AI: SpeedrunRoleRef = {
+  id: "sr-002",
+  title: "Applied AI Engineer",
+  company: "Sola Systems",
+  url: "https://speedrun-talent-network.com/roles/sr-002",
+  location: "San Francisco, CA (Hybrid)",
+  compBand: "$160k–$230k + 0.5–1.25% equity",
+};
+
+const ROLE_BACKEND_MID: SpeedrunRoleRef = {
+  id: "sr-008",
+  title: "Backend Engineer (Mid-Level)",
+  company: "Kernel Health",
+  url: "https://speedrun-talent-network.com/roles/sr-008",
+  location: "Austin, TX (Hybrid)",
+  compBand: "$135k–$185k + 0.1–0.35% equity",
+};
 
 export const SAMPLE_RESUME = `MAYA CHEN
 San Francisco, CA · maya.chen@example.com · github.com/mayachen · linkedin.com/in/mayachen
 
 SUMMARY
-Founding engineer and full-stack product engineer with 6 years of experience taking seed-stage products from zero to paying customers. I own problems end to end — customer discovery, schema design, shipping UI and backend, deploying, and supporting users. I am most effective with a small team, short feedback loops, and direct access to customers.
+Founding engineer and full-stack product engineer with 6 years of experience taking seed-stage products from zero to paying customers. I own problems end to end: customer discovery, schema design, shipping UI and backend, deploying, and supporting users. I am most effective with a small team, short feedback loops, and direct access to customers.
 
 EXPERIENCE
 
-Founding Engineer — Parcel (seed-stage logistics AI, 6 people) | San Francisco | Mar 2022 – Present
+Founding Engineer, Parcel (seed-stage logistics AI, 6 people) | San Francisco | Mar 2022 – Present
 - First engineering hire; built the company's core quoting and operations product from an empty repo to 38 paying freight brokerages.
 - Designed and shipped a Next.js + TypeScript + Postgres web app that turned emailed rate requests into structured quotes, cutting average quote turnaround from 2 days to 8 minutes.
 - Built an LLM pipeline (OpenAI + Anthropic) to extract shipment details from messy PDFs and carrier emails, with a 140-case golden eval set, regression checks in CI, and human-in-the-loop review for low-confidence fields; extraction accuracy on the eval set improved from 61% to 93% over three iterations.
@@ -36,26 +66,42 @@ Founding Engineer — Parcel (seed-stage logistics AI, 6 people) | San Francisco
 - Ran weekly customer calls with the CEO and turned findings into roadmap bets: built a carrier rate lookup and a Slack intake bot that now handle 60% of quote requests.
 - Wrote the first pricing experiments and usage dashboards; helped the team grow ARR from $0 to $420k.
 
-Software Engineer — Fieldwork (Series A marketplace, 45 people) | Seattle | Jul 2020 – Feb 2022
+Software Engineer, Fieldwork (Series A marketplace, 45 people) | Seattle | Jul 2020 – Feb 2022
 - Shipped booking, payments, and scheduling features in React, Node.js, and Postgres for a two-sided field-services marketplace serving 12k monthly users.
 - Led a migration from a monolithic cron worker to event-driven jobs (SQS), reducing booking-confirmation latency from 90s to under 4s.
 - Built the first internal analytics pipeline in Python and dbt, replacing manual spreadsheet reporting for the ops team.
 
 PROJECTS
-- pdf-to-ledger — Open-source CLI that extracts line items from invoices and bank statements into structured JSON with confidence scores. 1.4k GitHub stars; used by 200+ developers.
-- Recon — Solo-built small SaaS for freelancers that reconciles Stripe payouts against invoices. 90 paying users, $1.4k MRR, built and maintained nights and weekends on Next.js + Postgres.
+- pdf-to-ledger: Open-source CLI that extracts line items from invoices and bank statements into structured JSON with confidence scores. 1.4k GitHub stars; used by 200+ developers.
+- Recon: Solo-built small SaaS for freelancers that reconciles Stripe payouts against invoices. 90 paying users, $1.4k MRR, built and maintained nights and weekends on Next.js + Postgres.
 
 SKILLS
 TypeScript, JavaScript, React, Next.js, Node.js, Python, PostgreSQL, Prisma, Redis, LLM orchestration (OpenAI, Anthropic, Gemini), retrieval and evaluation pipelines, Vercel, AWS (S3, RDS, SQS, Lambda), Playwright, CI/CD.
 
 EDUCATION
-B.S. Computer Science — University of Washington, 2020`;
+B.S. Computer Science, University of Washington, 2020`;
 
 export const DEMO_JOBS: readonly [DemoJob, DemoJob, DemoJob] = [
   {
     case: "strong",
     label: "Strong Fit",
     expectedVerdict: "Strong Fit",
+    result: {
+      verdict: "Strong Fit",
+      greenFlags: [
+        "Founding engineer at Parcel: built the core quoting product from an empty repo to 38 paying freight brokerages and grew ARR from $0 to $420k.",
+        "Shipped a production LLM extraction pipeline with a 140-case eval set, regression checks in CI, and accuracy up from 61% to 93%.",
+        "Owns full-stack delivery in Next.js, TypeScript, and Postgres, plus infrastructure and on-call as a sole early engineer, and runs weekly customer calls.",
+      ],
+      dealbreakerGaps: [
+        "No property-management or real-estate operations domain experience.",
+      ],
+      proofOfWorkAngle:
+        "Build a small document-intake demo that turns a messy maintenance request or lease PDF into a structured work order with confidence scores. Publish the repo, the eval set, and the extraction accuracy.",
+      closingTip:
+        "Lead with the 2-day to 8-minute quote turnaround and the 61% to 93% extraction accuracy. Both numbers map directly to what Latchpoint is shipping.",
+      matchedSpeedrunRoles: [ROLE_FOUNDING_FULL_STACK, ROLE_APPLIED_AI],
+    },
     job: {
       source: "manual",
       company: "Latchpoint",
@@ -67,7 +113,7 @@ export const DEMO_JOBS: readonly [DemoJob, DemoJob, DemoJob] = [
 Latchpoint is a seed-stage company (7 people, $3.2M raised) building an AI-native operations platform for independent property-management firms. Today those teams paste maintenance requests, leases, and vendor invoices between email, spreadsheets, and three disconnected tools. We are building one system of record that reads those documents, drafts the next action, and keeps owners and tenants updated automatically. We have 14 paying customers and are growing 20% month over month. You would be employee #4 on the engineering team and report directly to the CEO and CTO.
 
 The Role
-As our Founding Full-Stack Engineer, you will own product problems end to end — talking to property managers, scoping the workflow, designing the data model, shipping the UI and backend, and supporting it in production. This is a 0-to-1 role: you will ship user-facing features in your first week and help set the technical direction of the company.
+As our Founding Full-Stack Engineer, you will own product problems end to end: talking to property managers, scoping the workflow, designing the data model, shipping the UI and backend, and supporting it in production. This is a 0-to-1 role: you will ship user-facing features in your first week and help set the technical direction of the company.
 
 Responsibilities
 - Talk directly to customers every week and turn messy operational workflows into simple product features.
@@ -96,6 +142,23 @@ $150k–$190k base + 0.75%–1.25% equity, with full benefits.`,
     case: "stretch",
     label: "Stretch",
     expectedVerdict: "Stretch",
+    result: {
+      verdict: "Stretch",
+      greenFlags: [
+        "Ships LLM document-extraction pipelines with evaluation sets, regression checks, and human review for low-confidence fields.",
+        "Strong product engineering across Next.js, TypeScript, and Postgres, with end-to-end ownership at a seed-stage company.",
+        "Comfortable owning production infrastructure, observability, and on-call, and turning customer calls into roadmap bets.",
+      ],
+      dealbreakerGaps: [
+        "No production ML experience with model training, feature stores, or backtesting in PyTorch or SageMaker.",
+        "No regulated fintech, lending, or model-risk governance experience such as SR 11-7 or fair lending reviews.",
+      ],
+      proofOfWorkAngle:
+        "Build a small cash-flow scoring prototype on public small-business loan data. Ship a backtest, a calibration report, and a short write-up on where the model fails.",
+      closingTip:
+        "Frame your Parcel eval work as model evaluation discipline, then close the ML gap with one public modeling artifact before you apply.",
+      matchedSpeedrunRoles: [ROLE_APPLIED_AI, ROLE_FOUNDING_FULL_STACK],
+    },
     job: {
       source: "manual",
       company: "Ledgerline",
@@ -138,6 +201,28 @@ $170k–$220k base + equity, plus medical, dental, and vision coverage.`,
     case: "skip",
     label: "Skip",
     expectedVerdict: "Skip",
+    result: {
+      verdict: "Skip",
+      greenFlags: [
+        "Founding engineer with 0-to-1 ownership at a seed-stage startup, from first engineering hire to a team of three.",
+        "Runs weekly customer calls and turns findings into shipped product bets like the carrier rate lookup and Slack intake bot.",
+        "Ships directly to paying users: 200+ developers use pdf-to-ledger and 90 paying users run Recon.",
+      ],
+      dealbreakerGaps: [
+        "No quota-carrying enterprise sales experience or track record of closing six-figure contracts.",
+        "No healthcare compliance or enterprise procurement background, including HIPAA, SOC 2, and hospital sales cycles.",
+        "Resume and proof of work are engineering-focused, with no outbound pipeline or sales playbook ownership.",
+      ],
+      proofOfWorkAngle:
+        "No engineering artifact proves fit for a quota-carrying sales role. If you want sales, publish a teardown of the healthcare compliance market with a 30-day outbound plan and target account list.",
+      closingTip:
+        "Skip this one and apply to founding engineering roles where your shipped proof and customer contact carry weight.",
+      matchedSpeedrunRoles: [
+        ROLE_FOUNDING_FULL_STACK,
+        ROLE_APPLIED_AI,
+        ROLE_BACKEND_MID,
+      ],
+    },
     job: {
       source: "manual",
       company: "Tessellate",

@@ -80,7 +80,10 @@ export const AuditRequestSchema = z.object({
 export type AuditRequest = z.infer<typeof AuditRequestSchema>;
 
 export const AuditApiResponseSchema = z.union([
-  z.object({ result: AuditResultSchema }),
+  z.object({
+    result: AuditResultSchema,
+    modelUsed: z.string().min(1).optional(),
+  }),
   z.object({
     error: z.literal("RATE_LIMITED"),
     allowByok: z.literal(true),
