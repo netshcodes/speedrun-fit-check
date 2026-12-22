@@ -7,10 +7,11 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 const NAV_ITEMS = [
   { href: "/audit", label: "Audit" },
   { href: "/demo", label: "Demo" },
+  { href: "/about", label: "Why this exists" },
 ] as const;
 
 const LINK_BASE_CLASSES =
-  "rounded-md px-2.5 py-1 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg-base focus-visible:ring-offset-2 focus-visible:ring-offset-bg-base";
+  "whitespace-nowrap rounded-md px-2 py-1 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg-base focus-visible:ring-offset-2 focus-visible:ring-offset-bg-base sm:px-2.5";
 
 export function SiteNav() {
   const pathname = usePathname();
