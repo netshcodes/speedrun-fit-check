@@ -59,8 +59,8 @@ export function parseSpeedrunUrl(
     .map(safeDecode);
   if (segments.length < 2) return null;
 
-  const [rolesSegment, id] = segments;
-  if (rolesSegment !== "roles" || !id) return null;
+  const [kind, id] = segments;
+  if ((kind !== "jobs" && kind !== "roles") || !id) return null;
   if (!IDENTIFIER_PATTERN.test(id)) return null;
 
   return { id, sourceUrl: url.toString() };
@@ -89,7 +89,7 @@ export function mapSpeedrunRole(
   const url =
     absoluteHttpUrl(data.url) ??
     absoluteHttpUrl(ref.sourceUrl) ??
-    `https://speedrun-talent-network.com/roles/${encodeURIComponent(ref.id)}`;
+    "https://speedrun-talent-network.com/jobs";
 
   const descriptionSource = firstNonEmptyString(data.description) ?? "";
   const descriptionText = descriptionSource

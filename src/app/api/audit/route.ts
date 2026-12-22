@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSpeedrunRoles } from "@/lib/speedrun";
+import { enrichSpeedrunRoles, getSpeedrunRoles } from "@/lib/speedrun";
 import {
   AuditApiResponseSchema,
   AuditRequestSchema,
@@ -111,7 +111,9 @@ export async function POST(request: Request) {
 
   try {
     const roles = await getSpeedrunRoles();
-    const candidateRoles = selectCandidateRoles(roles, parsed.data.job);
+    const candidateRoles = await enrichSpeedrunRoles(
+      selectCandidateRoles(roles, parsed.data.job),
+    );
 
     for (let index = 0; index < candidates.length; index += 1) {
       const candidate = candidates[index];

@@ -24,30 +24,29 @@ export interface DemoJob {
 }
 
 const ROLE_FOUNDING_FULL_STACK: SpeedrunRoleRef = {
-  id: "sr-001",
-  title: "Founding Full-Stack Engineer",
-  company: "Arcade Labs",
-  url: "https://speedrun-talent-network.com/roles/sr-001",
-  location: "San Francisco, CA (On-site)",
-  compBand: "$150k–$210k + 0.75–1.5% equity",
+  id: "12d4ee35-aabc-41d0-ad1d-7bb1aac01a75",
+  title: "Founding Engineer",
+  company: "Motherboard",
+  url: "https://speedrun-talent-network.com/jobs/founding-engineer-motherboard-12d4ee35",
+  location: "San Francisco, CA",
+  compBand: "$150K – $200K • 0.5% – 1% • Benefits",
 };
 
 const ROLE_APPLIED_AI: SpeedrunRoleRef = {
-  id: "sr-002",
-  title: "Applied AI Engineer",
-  company: "Sola Systems",
-  url: "https://speedrun-talent-network.com/roles/sr-002",
-  location: "San Francisco, CA (Hybrid)",
-  compBand: "$160k–$230k + 0.5–1.25% equity",
+  id: "10316930-23ed-4ebe-b05c-293fa7888fd5",
+  title: "Founding AI Engineer",
+  company: "Corlen",
+  url: "https://speedrun-talent-network.com/jobs/founding-ai-engineer-corlen-10316930",
+  location: "San Francisco, CA",
 };
 
 const ROLE_BACKEND_MID: SpeedrunRoleRef = {
-  id: "sr-008",
-  title: "Backend Engineer (Mid-Level)",
-  company: "Kernel Health",
-  url: "https://speedrun-talent-network.com/roles/sr-008",
-  location: "Austin, TX (Hybrid)",
-  compBand: "$135k–$185k + 0.1–0.35% equity",
+  id: "939c58ea-e854-ea7b-45ff-2abceb37cf6b",
+  title: "Fullstack Engineer",
+  company: "Clair Health",
+  url: "https://speedrun-talent-network.com/jobs/fullstack-engineer-clair-health-939c58ea",
+  location: "Menlo Park, CA",
+  compBand: "$110,000 – $150,000 per year",
 };
 
 export const SAMPLE_RESUME = `MAYA CHEN

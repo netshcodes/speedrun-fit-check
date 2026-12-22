@@ -23,7 +23,7 @@ The ATS router (`src/lib/ats/index.ts`) detects and normalizes job postings into
 - **Greenhouse** (boards API)
 - **Lever** (postings API)
 - **Ashby** (job-board API)
-- **Speedrun Talent Network** (`speedrun-talent-network.com/roles/{id}`)
+- **Speedrun Talent Network** (`speedrun-talent-network.com/jobs/{slug}`)
 
 Unsupported or paywalled URLs return `{ fallbackRequired: true }`, which reveals a raw job description paste box in the UI.
 
@@ -31,7 +31,7 @@ Unsupported or paywalled URLs return `{ fallbackRequired: true }`, which reveals
 
 - **Rubric:** Calibrated for 0-to-1 startup hiring (shipped outcomes, ownership, technical depth) rather than keyword matching.
 - **Earned routing:** On `Strong Fit`, Speedrun matches stay collapsed so the candidate stays focused on the target role. On `Stretch` or `Skip`, matched Speedrun Talent Network roles surface prominently with a `/join` CTA.
-- **Speedrun data:** Fetches live roles when `SPEEDRUN_TALENT_API_URL` is configured (cached in memory for 15 minutes) and falls back to the committed `src/data/speedrun-snapshot.json` snapshot.
+- **Speedrun data:** Fetches live Speedrun-scoped roles from the Speedrun Talent Network jobs API (paginated, cached in memory for 15 minutes; override with `SPEEDRUN_TALENT_API_URL`) and falls back to the committed `src/data/speedrun-snapshot.json` snapshot of real open roles.
 
 ### 4. Zero-Cost LLM Cascade + BYOK Fallback
 
